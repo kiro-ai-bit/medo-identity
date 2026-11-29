@@ -63,7 +63,7 @@ It does NOT own: Care Links/invites/check-link (Care Service); Medicines, the Me
 ### 2.5 Inherited locked decisions
 
 - Runtime/framework: Node.js + TypeScript + Fastify + Drizzle ORM (`inherited:.scratch/medo-backend/issues/01-backend-runtime-framework.md@2026-11-20`).
-- Deployment/hosting: single AWS EC2 `t3.micro` + Docker Compose; frontend Vercel; `.env` local / SSM Parameter Store prod; Budget alert $25 (`inherited:…/02-deployment-model-hosting.md@2026-11-20`).
+- Deployment/hosting: single AWS EC2 `t3.small` + Docker Compose; frontend Vercel; `.env` local / SSM Parameter Store prod; Budget alert $25 (`inherited:…/02-deployment-model-hosting.md@2026-11-20`).
 - Database: self-hosted Postgres container, six logical DBs with per-service users, `drizzle-kit` migrations; `identity_db` + own DB user (`inherited:…/03-database-technology.md@2026-11-21`).
 - Object storage: Cloudflare R2 — not used by Identity (`inherited:…/04-object-storage-provider.md@2026-11-21`; N/A binding).
 - API gateway: Caddy reverse proxy, explicit public-route table, per-service JWT verify, proxy-level CORS, refresh cookie `HttpOnly; Secure; SameSite=Lax; Path=/v1/auth` host-only on `api.<domain>` (`inherited:…/05-api-gateway-entry-point.md@2026-11-21`).
@@ -130,7 +130,7 @@ flowchart LR
 
 ### 4.1 Deployable unit & entry path
 
-Identity runs as the `identity` container in the single Docker Compose stack on the AWS EC2 `t3.micro` (region ap-south-1 recommended, confirmed at deploy), alongside the other five services and the shared Postgres container (`inherited:ticket-02@2026-11-20`, `ticket-03@2026-11-21`, `.scratch/medo-hld/issues/02-cicd-deploy-mechanism.md@2026-11-23`). Public traffic enters via `api.simmaps.com` → Caddy → explicit public-route table → `identity` (`inherited:ticket-05@2026-11-21`, `.scratch/medo-hld/issues/01-domain-selection.md@2026-11-22`). Service-to-service calls go direct on the Docker network with per-service JWTs. Deploys are manual SSH via `medo-infra` (`deploy.sh` health-gates + rollback) pulling git-SHA images from GHCR.
+Identity runs as the `identity` container in the single Docker Compose stack on the AWS EC2 `t3.small` (region ap-southeast-2 (confirmed at deploy 2026-11-27)), alongside the other five services and the shared Postgres container (`inherited:ticket-02@2026-11-20`, `ticket-03@2026-11-21`, `.scratch/medo-hld/issues/02-cicd-deploy-mechanism.md@2026-11-23`). Public traffic enters via `api.simmaps.com` → Caddy → explicit public-route table → `identity` (`inherited:ticket-05@2026-11-21`, `.scratch/medo-hld/issues/01-domain-selection.md@2026-11-22`). Service-to-service calls go direct on the Docker network with per-service JWTs. Deploys are manual SSH via `medo-infra` (`deploy.sh` health-gates + rollback) pulling git-SHA images from GHCR.
 
 ### 4.2 Boundary statement
 
@@ -149,7 +149,7 @@ FIG-ID-02: topology position
 
 ```mermaid
 flowchart TB
-    subgraph EC2["AWS EC2 t3.micro — Docker Compose"]
+    subgraph EC2["AWS EC2 t3.small — Docker Compose"]
         CADDY[Caddy :443<br/>public-route table]
         subgraph SVC["backend services (Docker network)"]
             ID[Identity]
@@ -488,7 +488,7 @@ No new security choice beyond HD records — nothing flagged for approval.
 
 ### 12.1 Runtime & platform binding
 
-Node.js + TypeScript + Fastify + Drizzle (`inherited:ticket-01@2026-11-20`); `identity` container in the shared Docker Compose stack on AWS EC2 `t3.micro` (ap-south-1 recommended) with five peer services + one Postgres container hosting `identity_db` among six logical DBs (`inherited:ticket-02/03@2026-11-20/21`). Frontend on Vercel at `app.simmaps.com` (`inherited:.scratch/medo-hld/issues/01-domain-selection.md@2026-11-22`).
+Node.js + TypeScript + Fastify + Drizzle (`inherited:ticket-01@2026-11-20`); `identity` container in the shared Docker Compose stack on AWS EC2 `t3.small` (ap-southeast-2) with five peer services + one Postgres container hosting `identity_db` among six logical DBs (`inherited:ticket-02/03@2026-11-20/21`). Frontend on Vercel at `app.simmaps.com` (`inherited:.scratch/medo-hld/issues/01-domain-selection.md@2026-11-22`).
 
 ### 12.2 Entry path & network position
 
@@ -513,7 +513,7 @@ Single instance per service; RAM footprint class small (Fastify service + embedd
 
 | Assumption | Owner | Revisit trigger |
 |---|---|---|
-| Region ap-south-1 confirmed at AWS deploy | user | EC2 provisioning |
+| Region ap-southeast-2 confirmed at AWS deploy | user | EC2 provisioning |
 | Elastic IP reserved for stable `api.simmaps.com` A-record | user | DNS cutover (`inherited:ticket-01` carried note) |
 | Cloudflare free-tier front layer deferred to V2 | user | V2 planning |
 | Vercel preview deploys have no login in v1 (`*.vercel.app` origins not allowlisted) | user | first preview needing auth |
@@ -521,7 +521,7 @@ Single instance per service; RAM footprint class small (Fastify service + embedd
 
 ## 13. Scalability, performance and capacity
 
-Cited envelope (`platform-quality-baseline.md#load-envelope@2026-11-21`): <50 concurrent users, <5k dose events/day, <10k catalog entries, single `t3.micro` sizing. Latency classes (`#latency-targets`): public reads <300 ms p95 (`GET /v1/me`, JWKS), public writes <500 ms p95 (auth routes), internal <200 ms p95 (`GET /v1/users/{id}`).
+Cited envelope (`platform-quality-baseline.md#load-envelope@2026-11-21`): <50 concurrent users, <5k dose events/day, <10k catalog entries, single `t3.small` sizing. Latency classes (`#latency-targets`): public reads <300 ms p95 (`GET /v1/me`, JWKS), public writes <500 ms p95 (auth routes), internal <200 ms p95 (`GET /v1/users/{id}`).
 
 Identity's position in the envelope:
 

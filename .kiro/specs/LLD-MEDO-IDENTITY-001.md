@@ -40,7 +40,7 @@ Identity | backend-microservice | HLD-MEDO-IDENTITY-001@1.0 | approved
 
 ### 2.2 Component place in system
 
-The Identity Service is the `medo-identity` repository — one autonomous repo under GitHub owner `kiro-ai-bit` (`inherited:.scratch/medo-lld/issues/02-repo-shared-package-layout.md@2026-11-23`), built as the `identity` container in the shared Docker Compose stack on AWS EC2 `t3.micro` (`inherited:HLD-MEDO-IDENTITY-001@1.0#12.1`). It realizes the approved HLD's eleven blocks as modules inside the mandatory four-layer structure (`Infrastructure/`, `Core/`, `Application/`, `WebAPI/` + `planning/` + `tests/` — Architecture Standard lines 169–218). It does NOT design: Care Link/check-link mechanics (Care), Medicine/Catalog/Schedule/Dose (Medicine, Schedule & Dose), notification prefs/feed/delivery (Notification), points/theme (Gamification), gateway routing (Caddy), frontend screens/Dexie (Frontend LLD), or `@kiro-ai-bit/eventing` package internals (separate repo).
+The Identity Service is the `medo-identity` repository — one autonomous repo under GitHub owner `kiro-ai-bit` (`inherited:.scratch/medo-lld/issues/02-repo-shared-package-layout.md@2026-11-23`), built as the `identity` container in the shared Docker Compose stack on AWS EC2 `t3.small` (`inherited:HLD-MEDO-IDENTITY-001@1.0#12.1`). It realizes the approved HLD's eleven blocks as modules inside the mandatory four-layer structure (`Infrastructure/`, `Core/`, `Application/`, `WebAPI/` + `planning/` + `tests/` — Architecture Standard lines 169–218). It does NOT design: Care Link/check-link mechanics (Care), Medicine/Catalog/Schedule/Dose (Medicine, Schedule & Dose), notification prefs/feed/delivery (Notification), points/theme (Gamification), gateway routing (Caddy), frontend screens/Dexie (Frontend LLD), or `@kiro-ai-bit/eventing` package internals (separate repo).
 
 ### 2.3 Implementation goals
 
@@ -62,7 +62,7 @@ The Identity Service is the `medo-identity` repository — one autonomous repo u
 ### 2.5 Inherited decisions
 
 - Node.js + TypeScript + Fastify + Drizzle ORM (`inherited:.scratch/medo-backend/issues/01-backend-runtime-framework.md@2026-11-20`).
-- AWS EC2 `t3.micro` + Docker Compose; `.env` local / SSM Parameter Store prod; `$25` Budget alert (`inherited:…/02-deployment-model-hosting.md@2026-11-20`).
+- AWS EC2 `t3.small` + Docker Compose; `.env` local / SSM Parameter Store prod; `$25` Budget alert (`inherited:…/02-deployment-model-hosting.md@2026-11-20`).
 - Self-hosted Postgres container, six logical DBs w/ per-service users, `identity_db` + own DB user, `drizzle-kit` migrations (`inherited:…/03-database-technology.md@2026-11-21`).
 - Caddy gateway pass-through, explicit public-route table, cookie `HttpOnly; Secure; SameSite=Lax; Path=/v1/auth` host-only on `api.simmaps.com` (`inherited:…/05-api-gateway-entry-point.md@2026-11-21`; `.scratch/medo-hld/issues/01-domain-selection.md@2026-11-22`).
 - User JWTs = Identity asymmetric keypair + JWKS; claims `iss/aud/sub/role/sid/iat/exp(25m)/jti`; refresh = SHA-256 session rows + rotation + reuse-detection; internal authn = per-service asymmetric JWTs, 5-min `aud`-scoped (`inherited:…/06-auth-token-mechanics.md@2026-11-21`).
@@ -1348,7 +1348,7 @@ Terms used → `GLOSSARY.md` anchors: **Patient**, **Caregiver**, **Care Link** 
 | `@kiro-ai-bit/eventing` exports `ensureSchema`/`createPublisherWorker` with assumed signatures (§7 bindings) | implementer | package README at implementation; adjust call sites only |
 | Care `GET /v1/care/patients/{id}/links` response shape `{links:[{linkId,caregiverId,status}],activeCount}` | implementer | Care LLD (ticket 07) fixes exact DTO; contracts package schema is source |
 | `APP_BASE_URL` = `https://app.simmaps.com` per Map5-t01 domain decision | user/ops | domain change |
-| Argon2 params (64 MiB/t=3/p=4) acceptable on t3.micro (~1 GiB) — ~64 MiB transient per hash, serialized by rate limit | user/ops | memory pressure observed |
+| Argon2 params (64 MiB/t=3/p=4) acceptable on t3.small (~2 GiB) — ~64 MiB transient per hash, serialized by rate limit | user/ops | memory pressure observed |
 | Unverified accounts may use forgot/reset password (gate applies to login only) | implementer | PRD clarification if disputed |
 | `email` always present in directory DTO per LD-ID-09 | reviewer | catalog amendment if peers object |
 | Session `device_label` parse = coarse browser/OS family | implementer | UX requirement for session list (NG-6 deferred) |
@@ -1358,7 +1358,7 @@ Terms used → `GLOSSARY.md` anchors: **Patient**, **Caregiver**, **Care Link** 
 
 | Risk | Mitigation / accepted-risk citation |
 |---|---|
-| Argon2 64 MiB memory per hash on t3.micro under burst | bounded by public 30/min/IP rate limit; params tunable via LD-ID-02 supersession; scale envelope <50 users |
+| Argon2 64 MiB memory per hash on t3.small under burst | bounded by public 30/min/IP rate limit; params tunable via LD-ID-02 supersession; scale envelope <50 users |
 | Refresh `prev_hash` retains only one generation — replay of older tokens undetected | accepted limitation (LD-ID-06); session still dies on any detected reuse; deeper history = future LD |
 | Delete-vs-login race: session created between Care check and user-row delete | FK cascade removes dependents; login on deleted user → findByEmail null → 401; benign (stated §9 note) |
 | `request_times` jsonb unbounded if abused | pruned to trailing 1 h each append; 2/hr cap makes steady-state ≤2 entries + stragglers |
